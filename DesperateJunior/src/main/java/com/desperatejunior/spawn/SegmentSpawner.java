@@ -15,6 +15,9 @@ public class SegmentSpawner extends Component {
     private final SegmentRepo repo = new SegmentRepo();
     private final Deque<String> lastTwo = new ArrayDeque<>(2);
 
+    // NEW: Define the array of possible collectible types for random selection.
+    private static final String[] COLLECTIBLE_TYPES = {"SKILL", "CERTIFICATE", "SUPPORT"};
+
     @Override
     public void onAdded() {
         ensureAheadContent();
@@ -55,22 +58,27 @@ public class SegmentSpawner extends Component {
         int T = GameConfig.TILE;
 
         for (var p : seg.placements) {
-            String name = p.type.name();
+            // Note: The original 'name' variable is no longer needed for collectibles.
             switch (p.type) {
                 case BLOCK -> {
                     int h = (int) p.meta.getOrDefault("height", T);
-                    FXGL.spawn(name, new SpawnData(startX + p.x, groundY - h).put("height", h));
+                    FXGL.spawn("BLOCK", new SpawnData(startX + p.x, groundY - h).put("height", h));
                 }
-                case SPIKE -> FXGL.spawn(name, startX + p.x, groundY - T);
+                case SPIKE -> FXGL.spawn("SPIKE", startX + p.x, groundY - T);
                 case ENEMY -> {
                     int yOffset = p.y;
                     double amp = ((Number) p.meta.getOrDefault("amp", 48.0)).doubleValue();
                     double hz = ((Number) p.meta.getOrDefault("hz", 1.2)).doubleValue();
-                    FXGL.spawn(name, new SpawnData(startX + p.x, groundY - 64 - yOffset).put("amp", amp).put("hz", hz));
+                    FXGL.spawn("ENEMY", new SpawnData(startX + p.x, groundY - 64 - yOffset).put("amp", amp).put("hz", hz));
                 }
+                // MODIFIED: This entire case now handles the randomization logic.
                 case SKILL, CERTIFICATE, SUPPORT -> {
+                    // Randomly pick one of the three collectible types from our array.
+                    String randomCollectible = COLLECTIBLE_TYPES[FXGL.random(0, 2)];
+
                     int yOffset = p.y == 0 ? 140 : p.y;
-                    FXGL.spawn(name, startX + p.x, groundY - 64 - yOffset);
+                    // Spawn the randomly chosen collectible instead of the one defined in the segment file.
+                    FXGL.spawn(randomCollectible, startX + p.x, groundY - 64 - yOffset);
                 }
                 default -> {
                 }

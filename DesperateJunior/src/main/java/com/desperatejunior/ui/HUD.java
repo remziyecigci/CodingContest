@@ -16,11 +16,13 @@ import javafx.util.Duration;
 
 public class HUD {
     private final String[] tips = new String[]{
-            "Collect Books to learn new skills!",
-            "Certificates give big bonuses!",
-            "Support grants a shield against a hit.",
-            "You don't need perfection — just persistence.",
-            "Jumps are variable: tap or hold!"
+            "Build your network!\n" +
+                    " → Connect with people, open up opportunities!",
+            "Prepare yourself!\n" +
+                    " → Be ready for interviews, highlight your strengths.",
+            "Grow your soft skills!\n" +
+                    " → Improve communication, teamwork, and problem-solving.",
+            "You don't need perfection — just persistence."
     };
 
     private int tipIndex = 0;

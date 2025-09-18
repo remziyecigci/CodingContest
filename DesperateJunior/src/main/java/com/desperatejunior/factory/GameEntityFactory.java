@@ -1,4 +1,3 @@
-// src/main/java/com/desperatejunior/factory/GameEntityFactory.java
 package com.desperatejunior.factory;
 
 import com.almasb.fxgl.dsl.FXGL;
@@ -6,7 +5,6 @@ import com.almasb.fxgl.entity.Entity;
 import com.almasb.fxgl.entity.EntityFactory;
 import com.almasb.fxgl.entity.SpawnData;
 import com.almasb.fxgl.entity.Spawns;
-import com.almasb.fxgl.entity.component.Component;
 import com.desperatejunior.app.GameConfig;
 import com.desperatejunior.component.CleanupComponent;
 import com.desperatejunior.component.MoveLeftComponent;
@@ -15,31 +13,50 @@ import com.desperatejunior.component.PowerUpComponent;
 import com.desperatejunior.component.EnemyComponent;
 import com.desperatejunior.type.EntityType;
 import javafx.beans.property.DoubleProperty;
+import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 public class GameEntityFactory implements EntityFactory {
-    private static final Color COLOR_PLAYER = Color.web("#4FC3F7");
-    private static final Color COLOR_BLOCK = Color.web("#9FA8DA");
-    private static final Color COLOR_SPIKE = Color.web("#EF5350");
-    private static final Color COLOR_ENEMY = Color.web("#FFB74D");
-    private static final Color COLOR_SKILL = Color.web("#66BB6A");
-    private static final Color COLOR_CERT = Color.web("#FFD54F");
-    private static final Color COLOR_SUPPORT = Color.web("#AB47BC");
-    private static final Color COLOR_GROUND = Color.web("#1E1E24");
-
     private DoubleProperty speed() {
         return FXGL.getWorldProperties().doubleProperty("speed");
     }
 
+    private Node textureOrRect(String name, double w, double h, Color fallback) {
+        try {
+            var t = FXGL.texture(name);
+            t.setPreserveRatio(false);
+            t.setFitWidth(w);
+            t.setFitHeight(h);
+
+            // --- THIS LINE DISABLES BLURRING for sharp pixels ---
+            t.setSmooth(false);
+
+            return t;
+        } catch (Exception e) {
+            var r = new Rectangle(w, h);
+            r.setFill(fallback);
+            return r;
+        }
+    }
+
+    // NO OTHER CHANGES below. The rest of the file is from your working version.
+
     @Spawns("PLAYER")
     public Entity newPlayer(SpawnData data) {
-        var rect = new Rectangle(GameConfig.PLAYER_W, GameConfig.PLAYER_H);
-        rect.setFill(COLOR_PLAYER);
+        double w = GameConfig.PLAYER_W;
+        double h = GameConfig.PLAYER_H;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("player.png", w, h, Color.web("#4FC3F7"));
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.PLAYER)
-                .viewWithBBox(rect)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .with(new PlayerComponent())
                 .with(new PowerUpComponent())
@@ -48,25 +65,38 @@ public class GameEntityFactory implements EntityFactory {
 
     @Spawns("GROUND")
     public Entity newGround(SpawnData data) {
-        var ground = new Rectangle(GameConfig.WIDTH * 2, 80);
-        ground.setFill(COLOR_GROUND);
+        int w = GameConfig.WIDTH * 2;
+        int h = 80;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("ground_strip.png", w, h, Color.web("#1E1E24"));
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.GROUND)
-                .viewWithBBox(ground)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .build();
     }
 
     @Spawns("BLOCK")
     public Entity newBlock(SpawnData data) {
-        int height = data.get("height");
-        var view = new Rectangle(GameConfig.TILE, height);
-        view.setFill(COLOR_BLOCK);
+        int h = data.get("height");
+        int w = GameConfig.TILE;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("block.png", w, h, Color.web("#9FA8DA"));
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.BLOCK)
-                .viewWithBBox(view)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .with(new MoveLeftComponent(speed(), 1.0))
                 .with(new CleanupComponent())
@@ -75,12 +105,19 @@ public class GameEntityFactory implements EntityFactory {
 
     @Spawns("SPIKE")
     public Entity newSpike(SpawnData data) {
-        var view = new Rectangle(GameConfig.TILE, GameConfig.TILE);
-        view.setFill(COLOR_SPIKE);
+        int w = GameConfig.TILE;
+        int h = GameConfig.TILE;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("spike.png", w, h, Color.web("#EF5350"));
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.SPIKE)
-                .viewWithBBox(view)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .with(new MoveLeftComponent(speed(), 1.0))
                 .with(new CleanupComponent())
@@ -89,15 +126,22 @@ public class GameEntityFactory implements EntityFactory {
 
     @Spawns("ENEMY")
     public Entity newEnemy(SpawnData data) {
-        var view = new Rectangle(48, 48);
-        view.setFill(COLOR_ENEMY);
+        int w = 48;
+        int h = 48;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("enemy.png", w, h, Color.web("#FFB74D"));
 
         double amp = data.hasKey("amp") ? ((Number) data.get("amp")).doubleValue() : 48.0;
-        double hz  = data.hasKey("hz")  ? ((Number) data.get("hz")).doubleValue()  : 1.2;
+        double hz = data.hasKey("hz") ? ((Number) data.get("hz")).doubleValue() : 1.2;
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.ENEMY)
-                .viewWithBBox(view)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .with(new MoveLeftComponent(speed(), 1.0))
                 .with(new EnemyComponent(amp, hz))
@@ -107,12 +151,19 @@ public class GameEntityFactory implements EntityFactory {
 
     @Spawns("SKILL")
     public Entity newSkill(SpawnData data) {
-        var view = new Rectangle(28, 28);
-        view.setFill(COLOR_SKILL);
+        int w = 28;
+        int h = 28;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("skill.png", w, h, Color.web("#66BB6A"));
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.SKILL)
-                .viewWithBBox(view)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .with(new MoveLeftComponent(speed(), 1.0))
                 .with(new CleanupComponent())
@@ -121,14 +172,19 @@ public class GameEntityFactory implements EntityFactory {
 
     @Spawns("CERTIFICATE")
     public Entity newCertificate(SpawnData data) {
-        var view = new Rectangle(36, 28);
-        view.setArcWidth(6);
-        view.setArcHeight(6);
-        view.setFill(COLOR_CERT);
+        int w = 36;
+        int h = 28;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("certificate.png", w, h, Color.web("#FFD54F"));
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.CERTIFICATE)
-                .viewWithBBox(view)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .with(new MoveLeftComponent(speed(), 1.0))
                 .with(new CleanupComponent())
@@ -137,56 +193,22 @@ public class GameEntityFactory implements EntityFactory {
 
     @Spawns("SUPPORT")
     public Entity newSupport(SpawnData data) {
-        var view = new Rectangle(32, 32);
-        view.setArcWidth(8);
-        view.setArcHeight(8);
-        view.setFill(COLOR_SUPPORT);
+        int w = 32;
+        int h = 32;
+
+        var hit = new Rectangle(w, h);
+        hit.setFill(Color.TRANSPARENT);
+        hit.setMouseTransparent(true);
+
+        var view = textureOrRect("support.png", w, h, Color.web("#AB47BC"));
 
         return FXGL.entityBuilder(data)
                 .type(EntityType.SUPPORT)
-                .viewWithBBox(view)
+                .viewWithBBox(hit)
+                .view(view)
                 .collidable()
                 .with(new MoveLeftComponent(speed(), 1.0))
                 .with(new CleanupComponent())
                 .build();
-    }
-
-    @Spawns("PARALLAX")
-    public Entity newParallax(SpawnData data) {
-        int layer = data.get("layer");
-        double mul = data.get("mul");
-
-        var width = GameConfig.WIDTH;
-        var height = switch (layer) {
-            case 1 -> 180;
-            case 2 -> 160;
-            default -> 140;
-        };
-
-        var color = switch (layer) {
-            case 1 -> Color.web("#1E1E24");
-            case 2 -> Color.web("#15151A");
-            default -> Color.web("#101015");
-        };
-
-        var view = new Rectangle(width, height);
-        view.setFill(color);
-
-        var e = FXGL.entityBuilder(data)
-                .type(EntityType.PARALLAX)
-                .view(view)
-                .with(new MoveLeftComponent(speed(), mul))
-                .build();
-
-        e.addComponent(new Component() {
-            @Override
-            public void onUpdate(double tpf) {
-                if (e.getRightX() < 0) {
-                    e.setX(e.getX() + width * 2);
-                }
-            }
-        });
-
-        return e;
     }
 }

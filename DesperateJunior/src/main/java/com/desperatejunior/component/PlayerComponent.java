@@ -102,6 +102,9 @@ public class PlayerComponent extends Component {
 
         if (FXGL.geti("hearts") <= 0) {
             onDeath();
+        } else {
+            // new: play life lost cue if still alive
+            safePlay("life_lost.wav");
         }
     }
 
@@ -111,6 +114,13 @@ public class PlayerComponent extends Component {
 
         // freeze scroll
         FXGL.getWorldProperties().doubleProperty("speed").set(0);
+
+        // new: stop music and play game over cue
+        try {
+            FXGL.getAudioPlayer().stopAllMusic();
+        } catch (Exception ignored) {
+        }
+        safePlay("game_over.wav");
 
         int distance = FXGL.geti("distance");
         int skills = FXGL.geti("skills");

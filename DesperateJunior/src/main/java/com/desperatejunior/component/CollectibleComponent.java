@@ -11,14 +11,14 @@ public class CollectibleComponent {
         switch (type) {
             case SKILL -> {
                 FXGL.inc("skills", com.desperatejunior.app.GameConfig.SKILL_POINTS);
-                safePlay("collect_skill.wav");
+                safePlay("item-collected.mp3");
             }
             case CERT -> {
                 FXGL.inc("skills", com.desperatejunior.app.GameConfig.CERT_POINTS);
                 FXGL.inc("certificates", 1);
                 SaveService.get().addLifetimeCerts(1);
-                safePlay("collect_cert.wav");
-                safePlay("milestone.wav");
+                safePlay("item-collected.mp3");
+                safePlay("item-collected.mp3");
             }
             case SUPPORT -> {
                 if (!FXGL.getb("hasShield")) {
@@ -26,7 +26,7 @@ public class CollectibleComponent {
                 } else {
                     FXGL.inc("skills", 5);
                 }
-                safePlay("shield.wav");
+                safePlay("item-collected.mp3");
             }
         }
 

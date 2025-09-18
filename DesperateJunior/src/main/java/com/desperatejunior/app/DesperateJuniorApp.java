@@ -5,7 +5,6 @@ import com.almasb.fxgl.app.GameSettings;
 import com.almasb.fxgl.core.collection.PropertyMap;
 import com.almasb.fxgl.dsl.FXGL;
 import com.almasb.fxgl.entity.Entity;
-import com.almasb.fxgl.entity.SpawnData;
 import com.almasb.fxgl.input.UserAction;
 import com.desperatejunior.component.PlayerComponent;
 import com.desperatejunior.factory.GameEntityFactory;
@@ -22,6 +21,14 @@ public class DesperateJuniorApp extends GameApplication {
     protected void initSettings(GameSettings settings) {
         settings.setWidth(GameConfig.WIDTH);
         settings.setHeight(GameConfig.HEIGHT);
+
+        // Enable fullscreen with proper scaling
+        settings.setFullScreenAllowed(true);
+        settings.setFullScreenFromStart(true);
+
+        // ADD THESE LINES - This is the key!// Maintains 16:9 aspect ratio
+        settings.setScaleAffectedOnResize(true); // Scales UI with window
+
         settings.setTitle(GameConfig.TITLE);
         settings.setVersion(GameConfig.VERSION);
         settings.setTicksPerSecond(60);
@@ -31,6 +38,11 @@ public class DesperateJuniorApp extends GameApplication {
 
     @Override
     protected void initGame() {
+        FXGL.entityBuilder()
+                .at(0, 0)
+                .zIndex(-100) // Ensures it's in the background
+                .view("background.png")
+                .buildAndAttach();
         FXGL.getGameWorld().addEntityFactory(new GameEntityFactory());
 
         FXGL.set("distance", 0);
@@ -47,7 +59,11 @@ public class DesperateJuniorApp extends GameApplication {
         FXGL.set("highScore", high);
 
         FXGL.getGameScene().setBackgroundColor(Color.web("#0E0E10"));
-        spawnParallax();
+
+        try {
+            FXGL.loopBGM("running.mp3");
+        } catch (Exception ignored) {
+        }
 
         FXGL.spawn("GROUND", 0, GameConfig.GROUND_Y);
         FXGL.spawn("PLAYER", GameConfig.PLAYER_X, GameConfig.GROUND_Y - GameConfig.PLAYER_H);
@@ -59,15 +75,13 @@ public class DesperateJuniorApp extends GameApplication {
     protected void initInput() {
         var input = FXGL.getInput();
 
-        // FXGL 17: each action name can only be registered once.
-        // Bind separate actions with unique names but same behavior.
-
         input.addAction(new UserAction("Jump") {
             @Override
             protected void onActionBegin() {
                 var p = getPlayer();
                 if (p != null) p.getComponent(PlayerComponent.class).jumpPress();
             }
+
             @Override
             protected void onActionEnd() {
                 var p = getPlayer();
@@ -81,6 +95,7 @@ public class DesperateJuniorApp extends GameApplication {
                 var p = getPlayer();
                 if (p != null) p.getComponent(PlayerComponent.class).jumpPress();
             }
+
             @Override
             protected void onActionEnd() {
                 var p = getPlayer();
@@ -94,6 +109,7 @@ public class DesperateJuniorApp extends GameApplication {
                 var p = getPlayer();
                 if (p != null) p.getComponent(PlayerComponent.class).jumpPress();
             }
+
             @Override
             protected void onActionEnd() {
                 var p = getPlayer();
@@ -149,19 +165,9 @@ public class DesperateJuniorApp extends GameApplication {
         FXGL.inc("distance", (int) Math.floor(speed * tpf / 10.0));
         FXGL.inc("timeSurvived", tpf);
 
-        GameConfig.updateSpeed(props.doubleProperty("speed"), tpf);
         GameConfig.updatePhase(props);
-    }
-
-    private void spawnParallax() {
-        FXGL.spawn("PARALLAX", new SpawnData(0, GameConfig.GROUND_Y - 360).put("layer", 1).put("mul", 0.3).put("index", 0));
-        FXGL.spawn("PARALLAX", new SpawnData(GameConfig.WIDTH, GameConfig.GROUND_Y - 360).put("layer", 1).put("mul", 0.3).put("index", 1));
-
-        FXGL.spawn("PARALLAX", new SpawnData(0, GameConfig.GROUND_Y - 300).put("layer", 2).put("mul", 0.5).put("index", 0));
-        FXGL.spawn("PARALLAX", new SpawnData(GameConfig.WIDTH, GameConfig.GROUND_Y - 300).put("layer", 2).put("mul", 0.5).put("index", 1));
-
-        FXGL.spawn("PARALLAX", new SpawnData(0, GameConfig.GROUND_Y - 240).put("layer", 3).put("mul", 0.8).put("index", 0));
-        FXGL.spawn("PARALLAX", new SpawnData(GameConfig.WIDTH, GameConfig.GROUND_Y - 240).put("layer", 3).put("mul", 0.8).put("index", 1));
+        // MODIFIED LINE: Pass the current phase from the world properties to the updateSpeed method.
+        GameConfig.updateSpeed(props.doubleProperty("speed"), props.getInt("phase"), tpf);
     }
 
     private Entity getPlayer() {
