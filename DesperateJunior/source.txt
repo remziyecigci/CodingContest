@@ -1,0 +1,1355 @@
+# Codebase Tracker Extraction: All tracked files concatenated
+# Output generated on: 2025-09-18 14:50:42.114515
+# Total files to process: 21
+
+
+--- !!! FILE NOT FOUND: src\main\java\com\almasb\fxglgames\desperatejunior\DesperateJuniorApp.java !!! ---
+
+
+--- !!! FILE NOT FOUND: src\main\java\com\almasb\fxglgames\desperatejunior\DesperateJuniorEntityType.java !!! ---
+
+
+--- !!! FILE NOT FOUND: src\main\java\com\almasb\fxglgames\desperatejunior\DesperateJuniorFactory.java !!! ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\app\DesperateJuniorApp.java ---
+package com.desperatejunior.app;
+
+import com.almasb.fxgl.app.GameApplication;
+import com.almasb.fxgl.app.GameSettings;
+import com.almasb.fxgl.core.collection.PropertyMap;
+import com.almasb.fxgl.dsl.FXGL;
+import com.almasb.fxgl.entity.Entity;
+import com.almasb.fxgl.entity.SpawnData;
+import com.almasb.fxgl.input.UserAction;
+import com.desperatejunior.component.PlayerComponent;
+import com.desperatejunior.factory.GameEntityFactory;
+import com.desperatejunior.spawn.SegmentSpawner;
+import com.desperatejunior.type.EntityType;
+import com.desperatejunior.ui.HUD;
+import com.desperatejunior.ui.PauseView;
+import com.desperatejunior.service.SaveService;
+import javafx.scene.input.KeyCode;
+import javafx.scene.paint.Color;
+
+public class DesperateJuniorApp extends GameApplication {
+    @Override
+    protected void initSettings(GameSettings settings) {
+        settings.setWidth(GameConfig.WIDTH);
+        settings.setHeight(GameConfig.HEIGHT);
+        settings.setTitle(GameConfig.TITLE);
+        settings.setVersion(GameConfig.VERSION);
+        settings.setTicksPerSecond(60);
+        settings.setProfilingEnabled(false);
+        settings.setDeveloperMenuEnabled(false);
+    }
+
+    @Override
+    protected void initGame() {
+        FXGL.getGameWorld().addEntityFactory(new GameEntityFactory());
+
+        FXGL.set("distance", 0);
+        FXGL.set("skills", 0);
+        FXGL.set("certificates", 0);
+        FXGL.set("hearts", GameConfig.LIVES);
+        FXGL.set("hasShield", false);
+        FXGL.set("speed", GameConfig.START_SPEED);
+        FXGL.set("timeSurvived", 0.0);
+        FXGL.set("phase", 0);
+        FXGL.set("isGameOver", false);
+
+        int high = SaveService.get().loadHighScore();
+        FXGL.set("highScore", high);
+
+        FXGL.getGameScene().setBackgroundColor(Color.web("#0E0E10"));
+        spawnParallax();
+
+        FXGL.spawn("GROUND", 0, GameConfig.GROUND_Y);
+        FXGL.spawn("PLAYER", GameConfig.PLAYER_X, GameConfig.GROUND_Y - GameConfig.PLAYER_H);
+
+        FXGL.entityBuilder().with(new SegmentSpawner()).buildAndAttach();
+    }
+
+    @Override
+    protected void initInput() {
+        var input = FXGL.getInput();
+
+        // FXGL 17: each action name can only be registered once.
+        // Bind separate actions with unique names but same behavior.
+
+        input.addAction(new UserAction("Jump") {
+            @Override
+            protected void onActionBegin() {
+                var p = getPlayer();
+                if (p != null) p.getComponent(PlayerComponent.class).jumpPress();
+            }
+            @Override
+            protected void onActionEnd() {
+                var p = getPlayer();
+                if (p != null) p.getComponent(PlayerComponent.class).jumpRelease();
+            }
+        }, KeyCode.SPACE);
+
+        input.addAction(new UserAction("Jump_W") {
+            @Override
+            protected void onActionBegin() {
+                var p = getPlayer();
+                if (p != null) p.getComponent(PlayerComponent.class).jumpPress();
+            }
+            @Override
+            protected void onActionEnd() {
+                var p = getPlayer();
+                if (p != null) p.getComponent(PlayerComponent.class).jumpRelease();
+            }
+        }, KeyCode.W);
+
+        input.addAction(new UserAction("Jump_UP") {
+            @Override
+            protected void onActionBegin() {
+                var p = getPlayer();
+                if (p != null) p.getComponent(PlayerComponent.class).jumpPress();
+            }
+            @Override
+            protected void onActionEnd() {
+                var p = getPlayer();
+                if (p != null) p.getComponent(PlayerComponent.class).jumpRelease();
+            }
+        }, KeyCode.UP);
+
+        input.addAction(new UserAction("Pause") {
+            @Override
+            protected void onActionBegin() {
+                PauseView.toggle();
+            }
+        }, KeyCode.ESCAPE);
+
+        input.addAction(new UserAction("Pause_P") {
+            @Override
+            protected void onActionBegin() {
+                PauseView.toggle();
+            }
+        }, KeyCode.P);
+    }
+
+    @Override
+    protected void initPhysics() {
+        FXGL.onCollisionBegin(EntityType.PLAYER, EntityType.GROUND, (p, g) -> {
+            p.getComponent(PlayerComponent.class).landOnGround();
+        });
+
+        FXGL.onCollisionBegin(EntityType.PLAYER, EntityType.SPIKE, (p, s) -> p.getComponent(PlayerComponent.class).damage());
+        FXGL.onCollisionBegin(EntityType.PLAYER, EntityType.BLOCK, (p, b) -> p.getComponent(PlayerComponent.class).damage());
+        FXGL.onCollisionBegin(EntityType.PLAYER, EntityType.ENEMY, (p, e) -> p.getComponent(PlayerComponent.class).damage());
+
+        FXGL.onCollisionBegin(EntityType.PLAYER, EntityType.SKILL, (p, c) ->
+                com.desperatejunior.component.CollectibleComponent.pick(c, com.desperatejunior.component.CollectibleComponent.Type.SKILL));
+        FXGL.onCollisionBegin(EntityType.PLAYER, EntityType.CERTIFICATE, (p, c) ->
+                com.desperatejunior.component.CollectibleComponent.pick(c, com.desperatejunior.component.CollectibleComponent.Type.CERT));
+        FXGL.onCollisionBegin(EntityType.PLAYER, EntityType.SUPPORT, (p, c) ->
+                com.desperatejunior.component.CollectibleComponent.pick(c, com.desperatejunior.component.CollectibleComponent.Type.SUPPORT));
+    }
+
+    @Override
+    protected void initUI() {
+        new HUD().attach();
+    }
+
+    @Override
+    protected void onUpdate(double tpf) {
+        if (FXGL.getb("isGameOver")) return;
+
+        PropertyMap props = FXGL.getWorldProperties();
+
+        double speed = props.getDouble("speed");
+        FXGL.inc("distance", (int) Math.floor(speed * tpf / 10.0));
+        FXGL.inc("timeSurvived", tpf);
+
+        GameConfig.updateSpeed(props.doubleProperty("speed"), tpf);
+        GameConfig.updatePhase(props);
+    }
+
+    private void spawnParallax() {
+        FXGL.spawn("PARALLAX", new SpawnData(0, GameConfig.GROUND_Y - 360).put("layer", 1).put("mul", 0.3).put("index", 0));
+        FXGL.spawn("PARALLAX", new SpawnData(GameConfig.WIDTH, GameConfig.GROUND_Y - 360).put("layer", 1).put("mul", 0.3).put("index", 1));
+
+        FXGL.spawn("PARALLAX", new SpawnData(0, GameConfig.GROUND_Y - 300).put("layer", 2).put("mul", 0.5).put("index", 0));
+        FXGL.spawn("PARALLAX", new SpawnData(GameConfig.WIDTH, GameConfig.GROUND_Y - 300).put("layer", 2).put("mul", 0.5).put("index", 1));
+
+        FXGL.spawn("PARALLAX", new SpawnData(0, GameConfig.GROUND_Y - 240).put("layer", 3).put("mul", 0.8).put("index", 0));
+        FXGL.spawn("PARALLAX", new SpawnData(GameConfig.WIDTH, GameConfig.GROUND_Y - 240).put("layer", 3).put("mul", 0.8).put("index", 1));
+    }
+
+    private Entity getPlayer() {
+        var list = FXGL.getGameWorld().getEntitiesByType(EntityType.PLAYER);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\app\DesperateJuniorApp.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\app\GameConfig.java ---
+package com.desperatejunior.app;
+
+import com.almasb.fxgl.core.collection.PropertyMap;
+import javafx.beans.property.DoubleProperty;
+
+public final class GameConfig {
+    private GameConfig() {
+    }
+
+    // Window
+    public static final int WIDTH = 1280;
+    public static final int HEIGHT = 720;
+    public static final String TITLE = "Desperate Junior";
+    public static final String VERSION = "0.1";
+
+    // World scale
+    public static final int TILE = 64;
+    public static final int GROUND_Y = 640; // top of ground strip
+    public static final int PLAYER_X = 280;
+
+    // Player
+    public static final int PLAYER_W = 44;
+    public static final int PLAYER_H = 60;
+
+    // Gravity & jump feel
+    public static final double GRAVITY = 1200.0;
+    public static final double JUMP_V0 = -540.0;
+    public static final double JUMP_HOLD_ACCEL = 1000.0;   // upward accel while held
+    public static final double JUMP_HOLD_TIME = 0.12;      // seconds
+    public static final double COYOTE_TIME = 0.12;         // seconds
+    public static final double JUMP_BUFFER = 0.10;         // seconds
+    public static final double INVULN_TIME = 1.0;          // seconds
+
+    // Speed ramp
+    public static final double START_SPEED = 250.0;
+    public static final double SPEED_CAP = 520.0;
+    public static final double SPEED_ACCEL = 0.25;
+    public static final double ACCEL_INTERVAL = 0.5;       // increase speed every 0.5s
+
+    // Gameplay
+    public static final int LIVES = 3;
+
+    // Scoring
+    public static final int SKILL_POINTS = 10;
+    public static final int CERT_POINTS = 50;
+
+    // Internal
+    private static double accelTimer = 0;
+
+    public static void updateSpeed(DoubleProperty speed, double tpf) {
+        accelTimer += tpf;
+        if (accelTimer >= ACCEL_INTERVAL) {
+            accelTimer -= ACCEL_INTERVAL;
+            speed.set(Math.min(SPEED_CAP, speed.get() + SPEED_ACCEL));
+        }
+    }
+
+    public static void updatePhase(PropertyMap props) {
+        double t = props.getDouble("timeSurvived");
+        int phase = t < 30 ? 0 : (t < 60 ? 1 : 2);
+        if (phase != props.getInt("phase")) {
+            props.setValue("phase", phase);
+        }
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\app\GameConfig.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\component\CleanupComponent.java ---
+package com.desperatejunior.component;
+
+import com.almasb.fxgl.entity.component.Component;
+
+public class CleanupComponent extends Component {
+    @Override
+    public void onUpdate(double tpf) {
+        if (entity.getX() + entity.getWidth() < -200) {
+            entity.removeFromWorld();
+        }
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\component\CleanupComponent.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\component\CollectibleComponent.java ---
+package com.desperatejunior.component;
+
+import com.almasb.fxgl.dsl.FXGL;
+import com.almasb.fxgl.entity.Entity;
+import com.desperatejunior.service.SaveService;
+
+public class CollectibleComponent {
+    public enum Type {SKILL, CERT, SUPPORT}
+
+    public static void pick(Entity collectible, Type type) {
+        switch (type) {
+            case SKILL -> {
+                FXGL.inc("skills", com.desperatejunior.app.GameConfig.SKILL_POINTS);
+                safePlay("collect_skill.wav");
+            }
+            case CERT -> {
+                FXGL.inc("skills", com.desperatejunior.app.GameConfig.CERT_POINTS);
+                FXGL.inc("certificates", 1);
+                SaveService.get().addLifetimeCerts(1);
+                safePlay("collect_cert.wav");
+                safePlay("milestone.wav");
+            }
+            case SUPPORT -> {
+                if (!FXGL.getb("hasShield")) {
+                    FXGL.set("hasShield", true);
+                } else {
+                    FXGL.inc("skills", 5);
+                }
+                safePlay("shield.wav");
+            }
+        }
+
+        collectible.removeFromWorld();
+    }
+
+    private static void safePlay(String asset) {
+        try {
+            FXGL.play(asset);
+        } catch (Exception ignored) {
+        }
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\component\CollectibleComponent.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\component\EnemyComponent.java ---
+package com.desperatejunior.component;
+
+import com.almasb.fxgl.dsl.FXGL;
+import com.almasb.fxgl.entity.component.Component;
+
+/**
+
+ Simple horizontal sine motion on top of MoveLeft scroll.
+
+ Difficulty scales frequency slightly by phase.
+ */
+public class EnemyComponent extends Component {
+
+    private double t = 0.0;
+    private double baseX;
+    private double amplitude;
+    private double baseY;
+    private double baseFreqHz;
+
+    public EnemyComponent(double amplitude, double freqHz) {
+        this.amplitude = amplitude;
+        this.baseFreqHz = freqHz;
+    }
+
+    @Override
+    public void onAdded() {
+        baseX = entity.getX();
+        baseY = entity.getY();
+    }
+
+    @Override
+    public void onUpdate(double tpf) {
+        t += tpf;
+        int phase = FXGL.geti("phase");
+        double freq = switch (phase) {
+            case 0 -> baseFreqHz;
+            case 1 -> baseFreqHz * 1.2;
+            default -> baseFreqHz * 1.4;
+        };
+
+        // oscillate x around the scrolling position
+        double offset = amplitude * Math.sin(2 * Math.PI * freq * t);
+
+        // We offset relative to the original "baseX" so motion persists while MoveLeft scrolls independently
+        // To keep the sine centered around the entity's current scrolled position, just translate by offset each frame.
+        // The simplest approach: setX(baseX + offset); but baseX is only correct at start.
+        // Better: apply local offset: translateX by difference between new offset and previous offset.
+        // For jam simplicity, we just set local x based on base and elapsed.
+        // Combine with MoveLeft: the MoveLeft component will already move left; so we only add the oscillation around base.
+        entity.setX(entity.getX() + (offset - lastOffset));
+        lastOffset = offset;
+
+        // slight vertical bob optional: comment out if too busy
+        // entity.setY(baseY + 2 * Math.sin(2 * Math.PI * freq * t * 0.5));
+    }
+    private double lastOffset = 0.0;
+
+}
+--- END OF FILE: src\main\java\com\desperatejunior\component\EnemyComponent.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\component\MoveLeftComponent.java ---
+package com.desperatejunior.component;
+
+import com.almasb.fxgl.entity.component.Component;
+import javafx.beans.property.DoubleProperty;
+
+/**
+
+ Scrolls entity left using shared speed * multiplier (for parallax).
+ */
+public class MoveLeftComponent extends Component {
+
+    private final DoubleProperty speed;
+    private final double multiplier;
+
+    public MoveLeftComponent(DoubleProperty sharedSpeed, double multiplier) {
+        this.speed = sharedSpeed;
+        this.multiplier = multiplier;
+    }
+
+    @Override
+    public void onUpdate(double tpf) {
+        entity.translateX(-(speed.get() * multiplier) * tpf);
+    }
+
+}
+--- END OF FILE: src\main\java\com\desperatejunior\component\MoveLeftComponent.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\component\PlayerComponent.java ---
+package com.desperatejunior.component;
+
+import com.almasb.fxgl.dsl.FXGL;
+import com.almasb.fxgl.entity.component.Component;
+import com.desperatejunior.app.GameConfig;
+import com.desperatejunior.service.SaveService;
+import com.desperatejunior.ui.GameOverView;
+
+public class PlayerComponent extends Component {
+    private double vY = 0;
+    private boolean onGround = false;
+    private double invuln = 0;
+    private double coyote = 0;
+    private double buffer = 0;
+    private double jumpHeld = 0;
+    private boolean jumpKeyHeld = false;
+
+    @Override
+    public void onUpdate(double tpf) {
+        if (FXGL.getb("isGameOver")) return;
+
+        if (invuln > 0) invuln -= tpf;
+        if (!onGround && coyote > 0) coyote -= tpf;
+
+        if (buffer > 0) {
+            buffer -= tpf;
+            if (canJumpNow()) {
+                startJump();
+                buffer = 0;
+            }
+        }
+
+        // gravity
+        vY += GameConfig.GRAVITY * tpf;
+
+        // variable jump boost while held
+        if (jumpKeyHeld && jumpHeld < GameConfig.JUMP_HOLD_TIME) {
+            vY -= GameConfig.JUMP_HOLD_ACCEL * tpf;
+            jumpHeld += tpf;
+        }
+
+        entity.translateY(vY * tpf);
+
+        // floor clamp
+        if (entity.getY() + GameConfig.PLAYER_H >= GameConfig.GROUND_Y) {
+            entity.setY(GameConfig.GROUND_Y - GameConfig.PLAYER_H);
+            if (vY > 0) {
+                landOnGround();
+            }
+        }
+    }
+
+    public void jumpPress() {
+        jumpKeyHeld = true;
+        buffer = GameConfig.JUMP_BUFFER;
+        if (canJumpNow()) {
+            startJump();
+            buffer = 0;
+        }
+    }
+
+    public void jumpRelease() {
+        jumpKeyHeld = false;
+    }
+
+    private boolean canJumpNow() {
+        return onGround || coyote > 0;
+    }
+
+    private void startJump() {
+        vY = GameConfig.JUMP_V0;
+        onGround = false;
+        coyote = 0;
+        jumpHeld = 0;
+        safePlay("jump.wav");
+    }
+
+    public void landOnGround() {
+        if (!onGround) {
+            onGround = true;
+            vY = 0;
+            // refresh coyote window while grounded
+            coyote = GameConfig.COYOTE_TIME;
+        }
+    }
+
+    public void damage() {
+        if (invuln > 0 || FXGL.getb("isGameOver")) return;
+
+        if (FXGL.getb("hasShield")) {
+            FXGL.set("hasShield", false);
+            FXGL.getGameScene().getViewport().shake(0.12, 6);
+            invuln = GameConfig.INVULN_TIME;
+            safePlay("shield_pop.wav");
+            return;
+        }
+
+        FXGL.inc("hearts", -1);
+        FXGL.getGameScene().getViewport().shake(0.12, 6);
+        safePlay("hit.wav");
+        invuln = GameConfig.INVULN_TIME;
+
+        if (FXGL.geti("hearts") <= 0) {
+            onDeath();
+        }
+    }
+
+    private void onDeath() {
+        if (FXGL.getb("isGameOver")) return;
+        FXGL.set("isGameOver", true);
+
+        // freeze scroll
+        FXGL.getWorldProperties().doubleProperty("speed").set(0);
+
+        int distance = FXGL.geti("distance");
+        int skills = FXGL.geti("skills");
+        int finalScore = distance + skills;
+
+        // save high score
+        SaveService.get().saveIfHighScore(finalScore);
+        FXGL.set("highScore", Math.max(FXGL.geti("highScore"), finalScore));
+
+        new GameOverView().show(finalScore);
+    }
+
+    private static void safePlay(String asset) {
+        try {
+            FXGL.play(asset);
+        } catch (Exception ignored) {
+        }
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\component\PlayerComponent.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\component\PowerUpComponent.java ---
+package com.desperatejunior.component;
+
+import com.almasb.fxgl.dsl.FXGL;
+import com.almasb.fxgl.entity.component.Component;
+import com.desperatejunior.app.GameConfig;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+
+/**
+ * Simple shield ring visual on the player, toggled by world var "hasShield".
+ */
+public class PowerUpComponent extends Component {
+
+    private Circle ring;
+
+    @Override
+    public void onAdded() {
+        ring = new Circle(Math.max(GameConfig.PLAYER_W, GameConfig.PLAYER_H) * 0.65);
+        ring.setStroke(Color.web("#AB47BC"));
+        ring.setStrokeWidth(3);
+        ring.setFill(Color.TRANSPARENT);
+        ring.setTranslateX(GameConfig.PLAYER_W / 2.0);
+        ring.setTranslateY(GameConfig.PLAYER_H / 2.0);
+        ring.setVisible(false);
+        entity.getViewComponent().addChild(ring);
+    }
+
+    @Override
+    public void onUpdate(double tpf) {
+        ring.setVisible(FXGL.getb("hasShield"));
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\component\PowerUpComponent.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\factory\GameEntityFactory.java ---
+// src/main/java/com/desperatejunior/factory/GameEntityFactory.java
+package com.desperatejunior.factory;
+
+import com.almasb.fxgl.dsl.FXGL;
+import com.almasb.fxgl.entity.Entity;
+import com.almasb.fxgl.entity.EntityFactory;
+import com.almasb.fxgl.entity.SpawnData;
+import com.almasb.fxgl.entity.Spawns;
+import com.almasb.fxgl.entity.component.Component;
+import com.desperatejunior.app.GameConfig;
+import com.desperatejunior.component.CleanupComponent;
+import com.desperatejunior.component.MoveLeftComponent;
+import com.desperatejunior.component.PlayerComponent;
+import com.desperatejunior.component.PowerUpComponent;
+import com.desperatejunior.component.EnemyComponent;
+import com.desperatejunior.type.EntityType;
+import javafx.beans.property.DoubleProperty;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+
+public class GameEntityFactory implements EntityFactory {
+    private static final Color COLOR_PLAYER = Color.web("#4FC3F7");
+    private static final Color COLOR_BLOCK = Color.web("#9FA8DA");
+    private static final Color COLOR_SPIKE = Color.web("#EF5350");
+    private static final Color COLOR_ENEMY = Color.web("#FFB74D");
+    private static final Color COLOR_SKILL = Color.web("#66BB6A");
+    private static final Color COLOR_CERT = Color.web("#FFD54F");
+    private static final Color COLOR_SUPPORT = Color.web("#AB47BC");
+    private static final Color COLOR_GROUND = Color.web("#1E1E24");
+
+    private DoubleProperty speed() {
+        return FXGL.getWorldProperties().doubleProperty("speed");
+    }
+
+    @Spawns("PLAYER")
+    public Entity newPlayer(SpawnData data) {
+        var rect = new Rectangle(GameConfig.PLAYER_W, GameConfig.PLAYER_H);
+        rect.setFill(COLOR_PLAYER);
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.PLAYER)
+                .viewWithBBox(rect)
+                .collidable()
+                .with(new PlayerComponent())
+                .with(new PowerUpComponent())
+                .build();
+    }
+
+    @Spawns("GROUND")
+    public Entity newGround(SpawnData data) {
+        var ground = new Rectangle(GameConfig.WIDTH * 2, 80);
+        ground.setFill(COLOR_GROUND);
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.GROUND)
+                .viewWithBBox(ground)
+                .collidable()
+                .build();
+    }
+
+    @Spawns("BLOCK")
+    public Entity newBlock(SpawnData data) {
+        int height = data.get("height");
+        var view = new Rectangle(GameConfig.TILE, height);
+        view.setFill(COLOR_BLOCK);
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.BLOCK)
+                .viewWithBBox(view)
+                .collidable()
+                .with(new MoveLeftComponent(speed(), 1.0))
+                .with(new CleanupComponent())
+                .build();
+    }
+
+    @Spawns("SPIKE")
+    public Entity newSpike(SpawnData data) {
+        var view = new Rectangle(GameConfig.TILE, GameConfig.TILE);
+        view.setFill(COLOR_SPIKE);
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.SPIKE)
+                .viewWithBBox(view)
+                .collidable()
+                .with(new MoveLeftComponent(speed(), 1.0))
+                .with(new CleanupComponent())
+                .build();
+    }
+
+    @Spawns("ENEMY")
+    public Entity newEnemy(SpawnData data) {
+        var view = new Rectangle(48, 48);
+        view.setFill(COLOR_ENEMY);
+
+        double amp = data.hasKey("amp") ? ((Number) data.get("amp")).doubleValue() : 48.0;
+        double hz  = data.hasKey("hz")  ? ((Number) data.get("hz")).doubleValue()  : 1.2;
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.ENEMY)
+                .viewWithBBox(view)
+                .collidable()
+                .with(new MoveLeftComponent(speed(), 1.0))
+                .with(new EnemyComponent(amp, hz))
+                .with(new CleanupComponent())
+                .build();
+    }
+
+    @Spawns("SKILL")
+    public Entity newSkill(SpawnData data) {
+        var view = new Rectangle(28, 28);
+        view.setFill(COLOR_SKILL);
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.SKILL)
+                .viewWithBBox(view)
+                .collidable()
+                .with(new MoveLeftComponent(speed(), 1.0))
+                .with(new CleanupComponent())
+                .build();
+    }
+
+    @Spawns("CERTIFICATE")
+    public Entity newCertificate(SpawnData data) {
+        var view = new Rectangle(36, 28);
+        view.setArcWidth(6);
+        view.setArcHeight(6);
+        view.setFill(COLOR_CERT);
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.CERTIFICATE)
+                .viewWithBBox(view)
+                .collidable()
+                .with(new MoveLeftComponent(speed(), 1.0))
+                .with(new CleanupComponent())
+                .build();
+    }
+
+    @Spawns("SUPPORT")
+    public Entity newSupport(SpawnData data) {
+        var view = new Rectangle(32, 32);
+        view.setArcWidth(8);
+        view.setArcHeight(8);
+        view.setFill(COLOR_SUPPORT);
+
+        return FXGL.entityBuilder(data)
+                .type(EntityType.SUPPORT)
+                .viewWithBBox(view)
+                .collidable()
+                .with(new MoveLeftComponent(speed(), 1.0))
+                .with(new CleanupComponent())
+                .build();
+    }
+
+    @Spawns("PARALLAX")
+    public Entity newParallax(SpawnData data) {
+        int layer = data.get("layer");
+        double mul = data.get("mul");
+
+        var width = GameConfig.WIDTH;
+        var height = switch (layer) {
+            case 1 -> 180;
+            case 2 -> 160;
+            default -> 140;
+        };
+
+        var color = switch (layer) {
+            case 1 -> Color.web("#1E1E24");
+            case 2 -> Color.web("#15151A");
+            default -> Color.web("#101015");
+        };
+
+        var view = new Rectangle(width, height);
+        view.setFill(color);
+
+        var e = FXGL.entityBuilder(data)
+                .type(EntityType.PARALLAX)
+                .view(view)
+                .with(new MoveLeftComponent(speed(), mul))
+                .build();
+
+        e.addComponent(new Component() {
+            @Override
+            public void onUpdate(double tpf) {
+                if (e.getRightX() < 0) {
+                    e.setX(e.getX() + width * 2);
+                }
+            }
+        });
+
+        return e;
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\factory\GameEntityFactory.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\service\AchievementService.java ---
+package com.desperatejunior.service;
+
+/**
+
+ Lightweight, optional achievements tracker.
+
+ For jam scope this is a no-op stub, extend if needed.
+ */
+public class AchievementService {
+
+    public void trigger(String key) {
+        // stub: add toast or store persistence if you decide to expand
+    }
+
+}
+--- END OF FILE: src\main\java\com\desperatejunior\service\AchievementService.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\service\SaveService.java ---
+package com.desperatejunior.service;
+
+import java.util.prefs.Preferences;
+
+/**
+
+ Tiny Preferences-based save for high score and optional stats.
+ */
+public class SaveService {
+
+    private static final String NODE = "com.desperatejunior.save";
+    private static final String KEY_HIGH = "highScore";
+    private static final String KEY_LIFETIME_CERTS = "lifetimeCerts";
+
+    private static final SaveService INSTANCE = new SaveService();
+    private final Preferences prefs = Preferences.userRoot().node(NODE);
+
+    public static SaveService get() {
+        return INSTANCE;
+    }
+
+    public int loadHighScore() {
+        return prefs.getInt(KEY_HIGH, 0);
+    }
+
+    public void saveHighScore(int value) {
+        prefs.putInt(KEY_HIGH, Math.max(value, loadHighScore()));
+    }
+
+    public boolean saveIfHighScore(int value) {
+        int old = loadHighScore();
+        if (value > old) {
+            saveHighScore(value);
+            return true;
+        }
+        return false;
+    }
+
+    public void addLifetimeCerts(int count) {
+        prefs.putInt(KEY_LIFETIME_CERTS, prefs.getInt(KEY_LIFETIME_CERTS, 0) + count);
+    }
+
+    public int getLifetimeCerts() {
+        return prefs.getInt(KEY_LIFETIME_CERTS, 0);
+    }
+
+}
+--- END OF FILE: src\main\java\com\desperatejunior\service\SaveService.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\spawn\Segment.java ---
+package com.desperatejunior.spawn;
+
+import com.desperatejunior.type.EntityType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class Segment {
+    public static class Placement {
+        public final EntityType type;
+        public final int x; // local x from segment start
+        public final int y; // local y (for some types relative to ground handled by spawner)
+        public final Map<String, Object> meta;
+
+        public Placement(EntityType type, int x, int y, Map<String, Object> meta) {
+            this.type = type;
+            this.x = x;
+            this.y = y;
+            this.meta = meta;
+        }
+    }
+
+    public final String id;
+    public final int width;
+    public final int weightPhase0;
+    public final int weightPhase1;
+    public final int weightPhase2;
+    public final List<Placement> placements = new ArrayList<>();
+
+    public Segment(String id, int width, int w0, int w1, int w2) {
+        this.id = id;
+        this.width = width;
+        this.weightPhase0 = w0;
+        this.weightPhase1 = w1;
+        this.weightPhase2 = w2;
+    }
+
+    public Segment p(EntityType type, int x, int y, Map<String, Object> meta) {
+        placements.add(new Placement(type, x, y, meta));
+        return this;
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\spawn\Segment.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\spawn\SegmentRepo.java ---
+package com.desperatejunior.spawn;
+
+import com.desperatejunior.app.GameConfig;
+import com.desperatejunior.type.EntityType;
+
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+
+public class SegmentRepo {
+    private final List<Segment> segments = new ArrayList<>();
+
+    public SegmentRepo() {
+        build();
+    }
+
+    private void build() {
+        int T = GameConfig.TILE;
+
+        // Easy segments
+        segments.add(new Segment("easy_single_block", 900, 10, 4, 1)
+                .p(EntityType.BLOCK, 400, 0, Map.of("height", T))
+                .p(EntityType.SKILL, 500, 140, Map.of())
+        );
+
+        segments.add(new Segment("easy_spike", 900, 10, 4, 1)
+                .p(EntityType.SPIKE, 520, 0, Map.of())
+                .p(EntityType.SKILL, 580, 140, Map.of())
+        );
+
+        segments.add(new Segment("easy_enemy_low", 1000, 9, 5, 2)
+                .p(EntityType.ENEMY, 640, 0, Map.of("amp", 36.0, "hz", 1.2))
+                .p(EntityType.SKILL, 720, 120, Map.of())
+        );
+
+        // Medium segments
+        segments.add(new Segment("med_block_spike_gap", 1100, 0, 8, 4)
+                .p(EntityType.BLOCK, 420, 0, Map.of("height", T * 2))
+                .p(EntityType.SPIKE, 760, 0, Map.of())
+                .p(EntityType.SKILL, 820, 160, Map.of())
+        );
+
+        segments.add(new Segment("med_staircase", 1200, 0, 8, 4)
+                .p(EntityType.BLOCK, 420, 0, Map.of("height", T))
+                .p(EntityType.BLOCK, 540, 0, Map.of("height", T * 2))
+                .p(EntityType.BLOCK, 660, 0, Map.of("height", T * 3))
+                .p(EntityType.SKILL, 720, 240, Map.of())
+        );
+
+        segments.add(new Segment("med_two_blocks", 1100, 0, 8, 4)
+                .p(EntityType.BLOCK, 450, 0, Map.of("height", T * 2))
+                .p(EntityType.BLOCK, 720, 0, Map.of("height", T))
+                .p(EntityType.CERTIFICATE, 880, 200, Map.of())
+        );
+
+        // Tricky segments
+        segments.add(new Segment("hard_enemy_above_spike", 1200, 0, 2, 8)
+                .p(EntityType.SPIKE, 560, 0, Map.of())
+                .p(EntityType.ENEMY, 560, 180, Map.of("amp", 48.0, "hz", 1.4))
+                .p(EntityType.CERTIFICATE, 720, 220, Map.of())
+        );
+
+        segments.add(new Segment("hard_tall_then_low", 1300, 0, 2, 8)
+                .p(EntityType.BLOCK, 460, 0, Map.of("height", T * 3))
+                .p(EntityType.BLOCK, 820, 0, Map.of("height", T))
+                .p(EntityType.SKILL, 900, 180, Map.of())
+        );
+
+        segments.add(new Segment("hard_double_read", 1300, 0, 1, 9)
+                .p(EntityType.ENEMY, 520, 140, Map.of("amp", 56.0, "hz", 1.6))
+                .p(EntityType.SPIKE, 760, 0, Map.of())
+                .p(EntityType.CERTIFICATE, 940, 220, Map.of())
+        );
+
+        segments.add(new Segment("med_support", 1100, 0, 5, 3)
+                .p(EntityType.ENEMY, 560, 100, Map.of("amp", 40.0, "hz", 1.3))
+                .p(EntityType.SUPPORT, 760, 200, Map.of())
+        );
+    }
+
+    public Segment pickNext(int phase, Deque<String> lastTwo) {
+        var pool = new ArrayList<Segment>();
+        for (var s : segments) {
+            int w = switch (phase) {
+                case 0 -> s.weightPhase0;
+                case 1 -> s.weightPhase1;
+                default -> s.weightPhase2;
+            };
+            if (w <= 0) continue;
+            if (lastTwo.contains(s.id)) continue; // avoid last two repeats
+            for (int i = 0; i < w; i++) pool.add(s);
+        }
+
+        if (pool.isEmpty()) {
+            // if filtered out everything, relax repetition rule
+            for (var s : segments) {
+                int w = switch (phase) {
+                    case 0 -> s.weightPhase0;
+                    case 1 -> s.weightPhase1;
+                    default -> s.weightPhase2;
+                };
+                if (w <= 0) continue;
+                for (int i = 0; i < w; i++) pool.add(s);
+            }
+        }
+
+        return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\spawn\SegmentRepo.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\spawn\SegmentSpawner.java ---
+// src/main/java/com/desperatejunior/spawn/SegmentSpawner.java
+package com.desperatejunior.spawn;
+
+import com.almasb.fxgl.dsl.FXGL;
+import com.almasb.fxgl.entity.Entity;
+import com.almasb.fxgl.entity.SpawnData;
+import com.almasb.fxgl.entity.component.Component;
+import com.desperatejunior.app.GameConfig;
+import com.desperatejunior.type.EntityType;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
+public class SegmentSpawner extends Component {
+    private final SegmentRepo repo = new SegmentRepo();
+    private final Deque<String> lastTwo = new ArrayDeque<>(2);
+    private double estimatedFrontierX = 0;
+
+    @Override
+    public void onAdded() {
+        ensureAheadContent();
+        ensureAheadContent();
+        ensureAheadContent();
+    }
+
+    @Override
+    public void onUpdate(double tpf) {
+        ensureAheadContent();
+    }
+
+    private void ensureAheadContent() {
+        double frontier = Math.max(estimatedFrontierX, computeCurrentFrontierX());
+        double target = GameConfig.WIDTH + 1800;
+
+        while (frontier < target) {
+            var seg = repo.pickNext(FXGL.geti("phase"), lastTwo);
+            int startX = (int) Math.max(frontier + 64, GameConfig.WIDTH + 200);
+
+            spawnSegment(seg, startX);
+
+            frontier = startX + seg.width;
+            estimatedFrontierX = frontier;
+
+            if (lastTwo.size() == 2) lastTwo.removeFirst();
+            lastTwo.addLast(seg.id);
+        }
+    }
+
+    private double computeCurrentFrontierX() {
+        List<Entity> es = FXGL.getGameWorld().getEntitiesByType(
+                EntityType.BLOCK, EntityType.SPIKE, EntityType.ENEMY,
+                EntityType.SKILL, EntityType.CERTIFICATE, EntityType.SUPPORT
+        );
+        return es.stream().mapToDouble(e -> e.getX() + e.getWidth()).max().orElse(0);
+    }
+
+    private void spawnSegment(Segment seg, int startX) {
+        int groundY = GameConfig.GROUND_Y;
+        int T = GameConfig.TILE;
+
+        for (var p : seg.placements) {
+            String name = p.type.name();
+            switch (p.type) {
+                case BLOCK -> {
+                    int h = (int) p.meta.getOrDefault("height", T);
+                    FXGL.spawn(name, new SpawnData(startX + p.x, groundY - h).put("height", h));
+                }
+                case SPIKE -> FXGL.spawn(name, startX + p.x, groundY - T);
+                case ENEMY -> {
+                    int yOffset = p.y;
+                    double amp = ((Number) p.meta.getOrDefault("amp", 48.0)).doubleValue();
+                    double hz  = ((Number) p.meta.getOrDefault("hz", 1.2)).doubleValue();
+                    FXGL.spawn(name, new SpawnData(startX + p.x, groundY - 64 - yOffset).put("amp", amp).put("hz", hz));
+                }
+                case SKILL, CERTIFICATE, SUPPORT -> {
+                    int yOffset = p.y == 0 ? 140 : p.y;
+                    FXGL.spawn(name, startX + p.x, groundY - 64 - yOffset);
+                }
+                default -> {
+                }
+            }
+        }
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\spawn\SegmentSpawner.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\type\EntityType.java ---
+package com.desperatejunior.type;
+
+public enum EntityType {
+    PLAYER,
+    GROUND,
+    BLOCK,
+    SPIKE,
+    ENEMY,
+    SKILL,
+    CERTIFICATE,
+    SUPPORT,
+    PARALLAX
+}
+--- END OF FILE: src\main\java\com\desperatejunior\type\EntityType.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\ui\GameOverView.java ---
+package com.desperatejunior.ui;
+
+import com.almasb.fxgl.dsl.FXGL;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+
+public class GameOverView {
+    private StackPane overlay;
+
+    public void show(int finalScore) {
+        if (overlay != null) return;
+
+        int w = FXGL.getAppWidth();
+        int h = FXGL.getAppHeight();
+
+        var dim = new Rectangle(w, h, Color.color(0, 0, 0, 0.6));
+
+        var title = new Text("Your Journey");
+        title.setFill(Color.WHITE);
+        title.setFont(Font.font(36));
+
+        int distance = FXGL.geti("distance");
+        int skills = FXGL.geti("skills");
+        int certs = FXGL.geti("certificates");
+        int high = Math.max(FXGL.geti("highScore"), finalScore);
+
+        var t1 = makeLine("Distance: " + distance);
+        var t2 = makeLine("Skill Points: " + skills);
+        var t3 = makeLine("Certificates: " + certs);
+        var t4 = makeLine("Final Score: " + finalScore);
+        var t5 = makeLine("High Score: " + high);
+
+        var restart = new Button("Restart");
+        restart.setOnAction(e -> {
+            FXGL.getGameController().startNewGame();
+        });
+
+        var quit = new Button("Quit");
+        quit.setOnAction(e -> {
+            FXGL.getGameController().exit();
+        });
+
+        var buttons = new VBox(10, restart, quit);
+        buttons.setAlignment(Pos.CENTER);
+
+        var box = new VBox(12, title, t1, t2, t3, t4, t5, buttons);
+        box.setPadding(new Insets(20));
+        box.setAlignment(Pos.CENTER);
+        box.setMaxWidth(420);
+        box.setStyle("-fx-background-color: rgba(30,30,40,0.85); -fx-background-radius: 10;");
+
+        overlay = new StackPane(dim, box);
+        overlay.setAlignment(Pos.CENTER);
+
+        FXGL.addUINode(overlay);
+    }
+
+    private Node makeLine(String s) {
+        var t = new Text(s);
+        t.setFill(Color.WHITE);
+        t.setFont(Font.font(20));
+        return t;
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\ui\GameOverView.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\ui\HUD.java ---
+package com.desperatejunior.ui;
+
+import com.almasb.fxgl.dsl.FXGL;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+import javafx.util.Duration;
+
+public class HUD {
+    private final String[] tips = new String[]{
+            "Collect Books to learn new skills!",
+            "Certificates give big bonuses!",
+            "Support grants a shield against a hit.",
+            "You don't need perfection — just persistence.",
+            "Jumps are variable: tap or hold!"
+    };
+
+    private int tipIndex = 0;
+    private Text tipText;
+
+    public void attach() {
+        var distance = makeText();
+        distance.textProperty().bind(FXGL.getip("distance").asString("Distance: %d"));
+
+        var skills = makeText();
+        skills.textProperty().bind(FXGL.getip("skills").asString("Skill Points: %d"));
+
+        var high = makeText();
+        high.textProperty().bind(Bindings.createStringBinding(
+                () -> "High Score: " + FXGL.geti("highScore"),
+                FXGL.getWorldProperties().intProperty("highScore")
+        ));
+
+        var left = new VBoxPad(6, distance, skills, high);
+        left.setTranslateX(16);
+        left.setTranslateY(12);
+
+        var hearts = new HBox(6, heart(1), heart(2), heart(3));
+        hearts.setTranslateX(FXGL.getAppWidth() - 16 - 120);
+        hearts.setTranslateY(12);
+
+        var shield = makeText("Shield: ");
+        var shieldVal = makeText();
+        shieldVal.textProperty().bind(Bindings.createStringBinding(
+                () -> FXGL.getb("hasShield") ? "ON" : "OFF",
+                FXGL.getWorldProperties().booleanProperty("hasShield")
+        ));
+        var right = new HBox(8, shield, shieldVal);
+        right.setTranslateX(FXGL.getAppWidth() - 16 - 180);
+        right.setTranslateY(42);
+
+        tipText = makeText(tips[0]);
+        tipText.setTranslateY(FXGL.getAppHeight() - 24);
+
+        FXGL.addUINode(left);
+        FXGL.addUINode(hearts);
+        FXGL.addUINode(right);
+        FXGL.addUINode(tipText);
+
+        Timeline tl = new Timeline(new KeyFrame(Duration.seconds(10), e -> {
+            tipIndex = (tipIndex + 1) % tips.length;
+            tipText.setText(tips[tipIndex]);
+        }));
+        tl.setCycleCount(Timeline.INDEFINITE);
+        tl.play();
+    }
+
+    private Text makeText() {
+        return makeText("");
+    }
+
+    private Text makeText(String s) {
+        var t = new Text(s);
+        t.setFill(Color.WHITE);
+        t.setFont(Font.font(18));
+        return t;
+    }
+
+    private Node heart(int slot) {
+        var c = new Circle(10);
+        c.setFill(Color.DARKRED);
+        c.setStroke(Color.WHITE);
+        FXGL.getWorldProperties().intProperty("hearts").addListener((obs, oldV, newV) -> {
+            c.setFill(newV.intValue() >= slot ? Color.RED : Color.DARKRED);
+        });
+        c.setFill(FXGL.geti("hearts") >= slot ? Color.RED : Color.DARKRED);
+        return c;
+    }
+
+    private static class VBoxPad extends javafx.scene.layout.VBox {
+        VBoxPad(double spacing, Node... children) {
+            super(spacing, children);
+            setPadding(new Insets(6));
+        }
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\ui\HUD.java ---
+
+
+--- START OF FILE: src\main\java\com\desperatejunior\ui\PauseView.java ---
+package com.desperatejunior.ui;
+
+import com.almasb.fxgl.dsl.FXGL;
+import javafx.geometry.Pos;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+
+public class PauseView {
+    private static StackPane overlay;
+    private static boolean visible = false;
+
+    public static void toggle() {
+        if (visible) {
+            hide();
+        } else {
+            show();
+        }
+    }
+
+    private static void show() {
+        if (overlay != null) return;
+
+        var w = FXGL.getAppWidth();
+        var h = FXGL.getAppHeight();
+
+        var dim = new Rectangle(w, h, Color.color(0, 0, 0, 0.5));
+        var txt = new Text("Paused");
+        txt.setFill(Color.WHITE);
+        txt.setFont(Font.font(40));
+
+        overlay = new StackPane(dim, txt);
+        overlay.setAlignment(Pos.CENTER);
+
+        FXGL.addUINode(overlay);
+        FXGL.getGameController().pauseEngine();
+        visible = true;
+    }
+
+    private static void hide() {
+        if (overlay != null) {
+            FXGL.getGameScene().removeUINode(overlay);
+            overlay = null;
+        }
+        FXGL.getGameController().resumeEngine();
+        visible = false;
+    }
+}
+--- END OF FILE: src\main\java\com\desperatejunior\ui\PauseView.java ---
+

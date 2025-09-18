@@ -1,0 +1,86 @@
+{
+  "src\\main\\java\\com\\almasb\\fxglgames\\desperatejunior\\DesperateJuniorApp.java": {
+    "mtime": 1758196747.7207973,
+    "size": 910
+  },
+  "src\\main\\java\\com\\almasb\\fxglgames\\desperatejunior\\DesperateJuniorEntityType.java": {
+    "mtime": 1758196747.7276778,
+    "size": 148
+  },
+  "src\\main\\java\\com\\almasb\\fxglgames\\desperatejunior\\DesperateJuniorFactory.java": {
+    "mtime": 1758196747.7366526,
+    "size": 748
+  },
+  "src\\main\\java\\com\\desperatejunior\\app\\DesperateJuniorApp.java": {
+    "mtime": 1758197105.4151502,
+    "size": 917
+  },
+  "src\\main\\java\\com\\desperatejunior\\app\\GameConfig.java": {
+    "mtime": 1758197105.4197025,
+    "size": 265
+  },
+  "src\\main\\java\\com\\desperatejunior\\component\\CleanupComponent.java": {
+    "mtime": 1758197105.495626,
+    "size": 297
+  },
+  "src\\main\\java\\com\\desperatejunior\\component\\CollectibleComponent.java": {
+    "mtime": 1758197105.479597,
+    "size": 149
+  },
+  "src\\main\\java\\com\\desperatejunior\\component\\EnemyComponent.java": {
+    "mtime": 1758197105.4663332,
+    "size": 143
+  },
+  "src\\main\\java\\com\\desperatejunior\\component\\MoveLeftComponent.java": {
+    "mtime": 1758197105.4519057,
+    "size": 319
+  },
+  "src\\main\\java\\com\\desperatejunior\\component\\PlayerComponent.java": {
+    "mtime": 1758197105.4434376,
+    "size": 144
+  },
+  "src\\main\\java\\com\\desperatejunior\\component\\PowerUpComponent.java": {
+    "mtime": 1758197105.4890883,
+    "size": 145
+  },
+  "src\\main\\java\\com\\desperatejunior\\factory\\GameEntityFactory.java": {
+    "mtime": 1758197105.4360683,
+    "size": 645
+  },
+  "src\\main\\java\\com\\desperatejunior\\service\\AchievementService.java": {
+    "mtime": 1758197105.587154,
+    "size": 75
+  },
+  "src\\main\\java\\com\\desperatejunior\\service\\SaveService.java": {
+    "mtime": 1758197105.570649,
+    "size": 68
+  },
+  "src\\main\\java\\com\\desperatejunior\\spawn\\Segment.java": {
+    "mtime": 1758197105.503304,
+    "size": 62
+  },
+  "src\\main\\java\\com\\desperatejunior\\spawn\\SegmentRepo.java": {
+    "mtime": 1758197105.5186377,
+    "size": 66
+  },
+  "src\\main\\java\\com\\desperatejunior\\spawn\\SegmentSpawner.java": {
+    "mtime": 1758197105.5100348,
+    "size": 69
+  },
+  "src\\main\\java\\com\\desperatejunior\\type\\EntityType.java": {
+    "mtime": 1758197105.424677,
+    "size": 106
+  },
+  "src\\main\\java\\com\\desperatejunior\\ui\\GameOverView.java": {
+    "mtime": 1758197105.5455782,
+    "size": 64
+  },
+  "src\\main\\java\\com\\desperatejunior\\ui\\HUD.java": {
+    "mtime": 1758197105.5309377,
+    "size": 55
+  },
+  "src\\main\\java\\com\\desperatejunior\\ui\\PauseView.java": {
+    "mtime": 1758197105.5567298,
+    "size": 61
+  }
+}
